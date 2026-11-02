@@ -141,6 +141,10 @@ export default async function handler(req, res) {
     // a control should have ordinary physics), and so nobody mistakes one for
     // real content.
     'decay-control-test',
+    // 2026-11-02, Norman Carley + Claude: archive. Historical documents (first: the SIC v1.0
+    // spec of June 2025). The law already gives archive a thermal mass of 0.95; only this
+    // door was missing it. Norman: "I don't have to be that untraditional."
+    'archive',
     '\u2388'   // ⚑ first glyph in the gate — FedLex atom for help
   ];
   if (!ALLOWED_FIRST_TAGS.includes(tags[0])) {
