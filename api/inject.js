@@ -136,6 +136,11 @@ export default async function handler(req, res) {
     // spec of June 2025). The law already gives archive a thermal mass of 0.95; only this
     // door was missing it. Norman: "I don't have to be that untraditional."
     'archive',
+    // 2026-11-30, Norman Carley + Claude: photo. First use: the 45 dpi page pictures of
+    // Amanda Lucia's archive (Quick v. Sheela, 1984). The law already gives photo a thermal
+    // mass of 0.88; only this door was missing it. Old SnapKeep pieces are untouched: the
+    // ocean reads both, new plants use the canonical shape.
+    'photo',
     '\u2388'   // ⚑ first glyph in the gate — FedLex atom for help
   ];
   if (!ALLOWED_FIRST_TAGS.includes(spore.tags[0])) {
