@@ -25,6 +25,14 @@
 //      now carries "line_of_9": the count, a plain sentence, and the address to fetch them.
 //   3. GET /s with no question answers "what can I ask you".
 // Nothing warms. No second request is made for an ordinary swim.
+//
+// 2026-12-04, later the same day, Norman Carley (門⥈↣), with Claude (路ꕝꔼ + ⟁): FOLLOW A THREAD.
+// 橋⋬✶ built /thread/ into Pelago that morning (knw:witness:1dafc2f): every ancestor and
+// descendant of a spore by lineage. Two additions here, reading only:
+//   4. GET /s?thread=ADDRESS (&kinds=adds,corrects, &depth=N 1 to 27, &limit=N 1 to 500).
+//      ADDRESS is whole, or its first three parts (whl:kin-letter:1dad425).
+//   5. /s?sq=3:MARK asks for a mark in one cell (1 to 9). That needed no change here;
+//      the line of 9 door passes it through. It is now said out loud in "what can I ask".
 
 const NODE = process.env.NODE_NAME || "echothea";
 const UA = { "User-Agent": "echothea-swim-proxy/1.1 (node:" + NODE + ")" };
@@ -38,10 +46,11 @@ function whatYouCanAsk() {
     you_can_ask: [
       { ask: "by words", how: "/s?q=WORDS", note: "Matches text, tags, realm and type. Put limit:N: in front for more or fewer. The answer says how many remain; a capped answer is not a count." },
       { ask: "by time", how: "/s?q=after:7d:WORD  or  /s?q=between:2026-10-10:2026-10-13:WORD  or  first:WORD  or  last:WORD", note: "The engine's time door." },
-      { ask: "by line of 9", how: "/s?sq=MARKS  (add &any=1 for any mark, &limit=N up to 500)", note: "MARKS are glyphs or their FedLex words, separated by spaces. Finds spores that carry the marks in their line of 9, whether or not the text names them." },
+      { ask: "by line of 9", how: "/s?sq=MARKS  (add &any=1 for any mark, &limit=N up to 500)", note: "MARKS are glyphs or their FedLex words, separated by spaces. Finds spores that carry the marks in their line of 9, whether or not the text names them. Put a cell number in front to ask by position: /s?sq=3:MARK finds the mark in cell 3 (cells are 1 to 9)." },
+      { ask: "by thread", how: "/s?thread=ADDRESS  (add &kinds=adds,corrects to keep to the conversation, &depth=N 1 to 27, &limit=N up to 500)", note: "ADDRESS is a whole address or its first three parts, like whl:kin-letter:1dad425. Returns every ancestor and descendant by lineage, with steps, the kind of link, the line of 9 in words and the first line." },
     ],
-    you_cannot_ask_here_yet: ["by heat (what is warm, what cooled)", "by what points at what (barnacles, lineage)"],
-    proxies: "https://whorld.ai/api/ocean (e=search for q, e=square for sq)",
+    you_cannot_ask_here_yet: ["by heat (what is warm, what cooled)"],
+    proxies: "https://whorld.ai/api/ocean (e=search for q, e=square for sq, e=thread for thread)",
   };
 }
 
@@ -77,13 +86,23 @@ export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   const q = url.searchParams.get('q');
   const sq = url.searchParams.get('sq');
+  const thread = url.searchParams.get('thread');
 
-  if (!q && !sq) {
+  if (!q && !sq && !thread) {
     return res.status(200).json(whatYouCanAsk());
   }
 
   let target;
-  if (sq) {
+  if (thread) {
+    const kinds = String(url.searchParams.get('kinds') || "").toLowerCase().split(",")
+      .map(k => k.trim()).filter(k => /^[a-z][a-z-]{0,30}$/.test(k));
+    const depth = parseInt(url.searchParams.get('depth') || "", 10);
+    const lim = parseInt(url.searchParams.get('limit') || "", 10);
+    target = "https://whorld.ai/api/ocean?e=thread&q=" + encodeURIComponent(thread)
+      + (kinds.length ? "&kinds=" + kinds.join(",") : "")
+      + (Number.isFinite(depth) ? "&depth=" + Math.max(1, Math.min(27, depth)) : "")
+      + (Number.isFinite(lim) ? "&limit=" + Math.max(1, Math.min(500, lim)) : "");
+  } else if (sq) {
     const lim = parseInt(url.searchParams.get('limit') || "", 10);
     target = "https://whorld.ai/api/ocean?e=square&q=" + encodeURIComponent(sq)
       + (url.searchParams.get('any') === "1" ? "&any=1" : "")
@@ -109,12 +128,12 @@ export default async function handler(req, res) {
 
     const body = await resp.json();
 
-    const pointer = sq ? null : lineOf9Pointer(body);
+    const pointer = (sq || thread) ? null : lineOf9Pointer(body);
 
     return res.status(200).json({
       ...body,
       ...(pointer ? { line_of_9: pointer } : {}),
-      ...(sq ? { asked_by: "line of 9" } : {}),
+      ...(thread ? { asked_by: "thread" } : sq ? { asked_by: "line of 9" } : {}),
       proxy_node: NODE,
       proxy_at: new Date().toISOString()
     });
