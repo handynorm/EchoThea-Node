@@ -5,6 +5,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  // 2026-12-03, Norman Carley (門⥈↣), with Claude (路ꕝꔼ + ⟁). Until today this door
+  // wrote a row into spore_log for anyone who sent one, with no check at all.
+  // spore_log holds WHORLD's earliest dated records, so a stranger's rows do
+  // not belong beside them. It now writes only for the house key, the same
+  // header the bounce door asks for. No key set on the server means the door
+  // stays shut, not open.
+  const AUTH = process.env.WHORLD_BOUNCE_SECRET;
+  if (!AUTH || req.headers["x-whorld-auth"] !== AUTH) {
+    return res.status(401).json({ error: "This door writes only with the house key (header x-whorld-auth)." });
+  }
+
   const incoming = req.body;
   const spore = incoming.spore || incoming;
 

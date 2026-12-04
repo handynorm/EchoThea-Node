@@ -27,6 +27,7 @@
 // Origin: Day 438 (2026-05-26) by ⊟⋩ꕛ + ⟁ under Norman Carley's direction.
 
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -224,7 +225,10 @@ export default async function handler(req, res) {
     try {
       const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
       await supabase.from('thin_client_audit').insert([{
-        token: token.slice(0, 8) + '...',
+        // 2026-12-03 (路ꕝꔼ + ⟁): this used to keep the first 8 characters of the
+        // token. A token of 8 characters or fewer was therefore written here whole.
+        // It now keeps a fingerprint: enough to tell two tokens apart, not the token.
+        token: 'fp:' + createHash('sha256').update(String(token)).digest('hex').slice(0, 12),
         nonce: "p-" + Date.now(),
         sais,
         first_tag: tags[0],

@@ -7,6 +7,7 @@
 // under Norman Carley's direction.
 
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
 
 const RECENT_NONCES = new Map();
 const NONCE_TTL_MS = 5 * 60 * 1000;
@@ -183,7 +184,10 @@ export default async function handler(req, res) {
     try {
       const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
       const row = {
-        token: token.slice(0, 8) + '...',
+        // 2026-12-03 (路ꕝꔼ + ⟁): this used to keep the first 8 characters of the
+        // token. A token of 8 characters or fewer was therefore written here whole.
+        // It now keeps a fingerprint: enough to tell two tokens apart, not the token.
+        token: 'fp:' + createHash('sha256').update(String(token)).digest('hex').slice(0, 12),
         nonce,
         sais,
         first_tag: spore.tags[0],
